@@ -1,11 +1,6 @@
 package dev.gallium.bridge;
 
-import dev.gallium.GalliumClient;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
-import net.minecraft.client.network.ServerAddress;
-import net.minecraft.client.network.ServerInfo;
+import dev.gallium.Gallium;
 
 import java.io.File;
 import java.net.InetAddress;
@@ -56,10 +51,12 @@ public final class BridgeManager {
 
     /**
      * Runs on a worker thread. Installs ViaProxy if needed, starts it, waits for the port,
-     * then joins. Calls status.accept(...) with short messages for the screen.
+     * then calls joiner with "127.0.0.1:PORT". The joiner is the only Minecraft-specific part
+     * (each Minecraft version family joins a server a little differently), so it lives in the
+     * screens, not here. Calls status.accept(...) with short messages for the screen.
      */
-    public static void startAndConnect(Screen parent, String host, int port, String version,
-                                       boolean useAccount, Consumer<String> status) throws Exception {
+    public static void startAndConnect(String host, int port, String version, boolean useAccount,
+                                       Consumer<String> status, Consumer<String> joiner) throws Exception {
         stop(); // only one translator at a time
 
         Path jar = ViaProxyInstaller.ensureInstalled(status);
@@ -74,7 +71,7 @@ public final class BridgeManager {
                 .directory(dir.toFile())
                 .redirectErrorStream(true)
                 .redirectOutput(log);
-        GalliumClient.LOGGER.info("Starting ViaProxy: {}", cmd);
+        Gallium.LOGGER.info("Starting ViaProxy: {}", cmd);
         Process p = pb.start();
         synchronized (BridgeManager.class) {
             process = p;
@@ -95,12 +92,7 @@ public final class BridgeManager {
         }
 
         status.accept("Joining...");
-        MinecraftClient mc = MinecraftClient.getInstance();
-        String local = "127.0.0.1:" + localPort;
-        mc.execute(() -> ConnectScreen.connect(
-                parent, mc, ServerAddress.parse(local),
-                new ServerInfo("Gallium (Bedrock)", local, ServerInfo.ServerType.OTHER),
-                false, null));
+        joiner.accept("127.0.0.1:" + localPort);
     }
 
     /**
@@ -152,7 +144,7 @@ public final class BridgeManager {
     }
 
     private static Path viaProxyDir() {
-        return GalliumClient.dataDir().resolve("viaproxy");
+        return Gallium.dataDir().resolve("viaproxy");
     }
 
     private static String javaExe() {

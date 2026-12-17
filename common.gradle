@@ -1,0 +1,25 @@
+// Shared by both build files. Everything that does not depend on the Minecraft family.
+def mcVersion = gradle.ext.mc
+def mcProps = gradle.ext.mcProps
+
+version = "${project.mod_version}+mc${mcVersion}"
+group = project.maven_group
+base { archivesName = project.archives_base_name }
+
+repositories { mavenCentral() }
+
+processResources {
+    inputs.property "version", project.version
+    inputs.property "mc", mcVersion
+    inputs.property "java", mcProps.getProperty("java")
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version, "mc": mcVersion, "java": mcProps.getProperty("java")
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = mcProps.getProperty('java') as Integer
+    it.options.encoding = 'UTF-8'
+}
+
+java { withSourcesJar() }

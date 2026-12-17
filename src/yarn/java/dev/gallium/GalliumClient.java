@@ -9,21 +9,9 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
-import java.nio.file.Path;
-
-/** Entry point. Adds the "Gallium: Bedrock" button and stops the translator on exit. */
+/** Entry point (Minecraft 1.21.x). Adds the "Gallium: Bedrock" button and stops the translator on exit. */
 public class GalliumClient implements ClientModInitializer {
-    public static final String MOD_ID = "gallium";
-    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
-
-    /** Everything Gallium saves lives in .minecraft/gallium/ */
-    public static Path dataDir() {
-        return net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("gallium");
-    }
-
     @Override
     public void onInitializeClient() {
         // Put a button on the Multiplayer screen. No mixins: Fabric API lets us add widgets.

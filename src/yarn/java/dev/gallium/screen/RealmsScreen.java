@@ -1,6 +1,6 @@
 package dev.gallium.screen;
 
-import dev.gallium.GalliumClient;
+import dev.gallium.Gallium;
 import dev.gallium.auth.MicrosoftAuth;
 import dev.gallium.bridge.BridgeManager;
 import dev.gallium.realms.BedrockRealms;
@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
-import net.minecraft.util.Util;
+import dev.gallium.Browser;
 
 import java.net.URI;
 import java.util.List;
@@ -88,7 +88,7 @@ public class RealmsScreen extends Screen {
             try {
                 job.run();
             } catch (Exception e) {
-                GalliumClient.LOGGER.error("{} failed", name, e);
+                Gallium.LOGGER.error("{} failed", name, e);
                 status = "Failed: " + e.getMessage();
             } finally {
                 busy = false;
@@ -106,7 +106,7 @@ public class RealmsScreen extends Screen {
             client.execute(() -> {
                 client.keyboard.setClipboard(dc.userCode());   // copy the code for the player
                 try {
-                    Util.getOperatingSystem().open(URI.create(dc.verificationUri()));
+                    Browser.open(URI.create(dc.verificationUri()));
                 } catch (Exception ignored) {
                 }
             });
@@ -145,8 +145,8 @@ public class RealmsScreen extends Screen {
             status = "Asking Realms where " + r.name() + " lives...";
             Object[] hp = BedrockRealms.join(r.id());
             // A Realm needs the translator to be signed in to Xbox too.
-            BridgeManager.startAndConnect(this, (String) hp[0], (Integer) hp[1],
-                    BridgeManager.DEFAULT_BEDROCK_VERSION, true, s -> status = s);
+            BridgeManager.startAndConnect((String) hp[0], (Integer) hp[1],
+                    BridgeManager.DEFAULT_BEDROCK_VERSION, true, s -> status = s, a -> Join.join(this, a));
         });
     }
 

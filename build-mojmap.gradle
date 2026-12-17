@@ -1,0 +1,14 @@
+// Minecraft 26.x (not obfuscated: we compile against Mojang's own names, nothing to remap).
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+apply from: 'common.gradle'
+
+def p = gradle.ext.mcProps
+sourceSets.main.java.srcDir 'src/mojmap/java'
+
+dependencies {
+    minecraft "com.mojang:minecraft:${gradle.ext.mc}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${p.getProperty('fabric_api')}"
+}

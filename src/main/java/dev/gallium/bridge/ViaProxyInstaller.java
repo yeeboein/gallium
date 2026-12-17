@@ -4,7 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.gallium.GalliumClient;
+import dev.gallium.Gallium;
 
 import java.io.InputStream;
 import java.net.URI;
@@ -29,7 +29,7 @@ public final class ViaProxyInstaller {
     private ViaProxyInstaller() {}
 
     public static Path jarPath() {
-        return GalliumClient.dataDir().resolve("ViaProxy.jar");
+        return Gallium.dataDir().resolve("ViaProxy.jar");
     }
 
     /** Returns the jar. Downloads it first if we do not have it yet. */
@@ -94,7 +94,7 @@ public final class ViaProxyInstaller {
         }
 
         Files.move(tmp, jar, StandardCopyOption.REPLACE_EXISTING);
-        GalliumClient.LOGGER.info("Installed {} to {}", name, jar);
+        Gallium.LOGGER.info("Installed {} to {}", name, jar);
         return jar;
     }
 }

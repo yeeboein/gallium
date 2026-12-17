@@ -4,9 +4,12 @@
 
 Play Minecraft **Java** on Minecraft **Bedrock** servers and Bedrock Realms.
 
-A Fabric client mod for Minecraft 1.21.4 (Java 21). Made by yeeboein. MIT license.
+A Fabric client mod for **Minecraft 1.21 up to 26.4.1** (the newest release). Made by yeeboein. MIT license.
 
-> **Honest status:** the mod **compiles** against Minecraft 1.21.4 and Fabric (`gradle build` works), but it has
+There is **one jar per Minecraft version** (for example `gallium-0.1.0+mc1.21.4.jar`). Pick the one that matches your game.
+Minecraft 1.21.x needs Java 21. Minecraft 26.x needs Java 25 (that is Minecraft's own requirement).
+
+> **Honest status:** the mod **compiles** against every version listed below (I built all 19 of them), but it has
 > **never been run in Minecraft**, and the web calls (Microsoft, Xbox, Realms, ViaProxy download) have never been
 > run against the real servers. See [What is untested](#what-is-untested) before you trust anything here.
 
@@ -25,7 +28,7 @@ Java game  <->  Gallium translator on your PC  <->  Bedrock server / Realm
 
 ## How to use it
 
-1. Install Fabric Loader and Fabric API for 1.21.4. Put `gallium-0.1.0.jar` in your `mods` folder.
+1. Install Fabric Loader and Fabric API for your Minecraft version. Put the matching `gallium-0.1.0+mc<version>.jar` in your `mods` folder.
 2. Open **Multiplayer**. Press **Gallium: Bedrock** (top-left).
 3. Type the server address (port defaults to `19132`) and press **Connect**.
    The first time, Gallium downloads ViaProxy (this takes a moment).
@@ -43,13 +46,34 @@ first account in **ViaProxy's own account list**. So once, press **Add account i
 and add your Microsoft account in ViaProxy's *Accounts* tab. I could not confirm how ViaProxy handles
 Bedrock/Realms logins, so this may need tweaking.
 
+## Supported Minecraft versions
+
+| Family | Versions | Built against | Java |
+|---|---|---|---|
+| 1.21.x | 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11 | Yarn names | 21 |
+| 26.x | 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1 | Mojang names (no remapping) | 25 |
+
+"Supported" here means **it compiles** for that version. I could not start Minecraft, so I have not seen it work on any of them.
+The versions are listed in the `versions/` folder (one small file each).
+
+Why two families: Minecraft 26.x changed a lot inside (new rendering code, no obfuscation), so the code that
+touches Minecraft is written twice: `src/yarn` for 1.21.x and `src/mojmap` for 26.x. Everything else (ViaProxy, sign-in,
+Realms) is shared in `src/main` and has no Minecraft code in it.
+
 ## Build it yourself
 
+You need **JDK 25** and **Gradle 9.9 or newer** (no Gradle wrapper is checked in; I used Gradle 9.9.4). The 1.21.x jars are
+still built for Java 21.
+
 ```bash
-gradle build
+gradle build -Pmc=1.21.4
 ```
 
-The jar appears in `build/libs/`. You need Java 21 and Gradle 8.12 or newer (no Gradle wrapper is checked in; I built with Gradle 8.14).
+The jar appears in `build/libs/`. Change `-Pmc=` to any version from the table. To build all of them into `dist/`:
+
+```bash
+scripts/build-all.sh
+```
 
 ## Make the logo again
 
@@ -86,7 +110,8 @@ cyan double arrow (the translator). They stand on a computer that shows a consol
 
 ## What is untested
 
-- **Nothing was run.** It builds, and that is all I can claim. I never started Minecraft with it, so the
+- **Nothing was run.** It builds for all 19 versions, and that is all I can claim. Compiling for a version does not
+  prove it loads there: a jar is tied to that exact Minecraft version, and I never started any of them. I never started Minecraft with it, so the
   button, the screens, and joining through `ConnectScreen` are unverified at runtime. I also never started
   ViaProxy, so the command line was checked against its source code only, not by running it.
 - The Microsoft -> Xbox -> XSTS sign-in chain and all Realms endpoints
@@ -120,10 +145,12 @@ option is Bedrock's `/camera` command, which needs cheats or operator rights.
 
 | Path | What it does |
 |---|---|
-| `GalliumClient` | Adds the button; stops the translator on exit |
+| `Gallium`, `Browser` | Shared paths/logger; opens the sign-in web page |
+| `GalliumClient` (per family) | Adds the button; stops the translator on exit |
 | `bridge/ViaProxyInstaller` | Downloads ViaProxy once |
 | `bridge/BridgeManager` | Starts/stops ViaProxy, then joins `127.0.0.1:PORT` |
 | `auth/MicrosoftAuth` | Microsoft device-code sign-in and token chain |
 | `realms/BedrockRealms` | Realms list, join and invite |
-| `screen/BedrockConnectScreen` | The connect screen |
-| `screen/RealmsScreen` | The Realms screen |
+| `screen/BedrockConnectScreen` | The connect screen (written once per family) |
+| `screen/RealmsScreen` | The Realms screen (written once per family) |
+| `screen/Join` | Tells Minecraft to join `127.0.0.1:PORT` (written once per family) |

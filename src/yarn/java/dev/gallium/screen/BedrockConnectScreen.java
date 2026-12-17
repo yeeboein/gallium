@@ -1,6 +1,6 @@
 package dev.gallium.screen;
 
-import dev.gallium.GalliumClient;
+import dev.gallium.Gallium;
 import dev.gallium.bridge.BridgeManager;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -81,9 +81,10 @@ public class BedrockConnectScreen extends Screen {
         final boolean account = useAccount;
         Thread t = new Thread(() -> {
             try {
-                BridgeManager.startAndConnect(this, (String) hp[0], (Integer) hp[1], ver, account, s -> status = s);
+                BridgeManager.startAndConnect((String) hp[0], (Integer) hp[1], ver, account,
+                        s -> status = s, a -> Join.join(this, a));
             } catch (Exception e) {
-                GalliumClient.LOGGER.error("Connect failed", e);
+                Gallium.LOGGER.error("Connect failed", e);
                 status = "Failed: " + e.getMessage();
             } finally {
                 busy = false;

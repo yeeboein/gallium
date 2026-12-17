@@ -3,7 +3,7 @@ package dev.gallium.auth;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.gallium.GalliumClient;
+import dev.gallium.Gallium;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -61,7 +61,7 @@ public final class MicrosoftAuth {
     // ---------- saved refresh token ----------
 
     private static Path authFile() {
-        return GalliumClient.dataDir().resolve("auth.json");
+        return Gallium.dataDir().resolve("auth.json");
     }
 
     public static boolean isSignedIn() {
@@ -72,7 +72,7 @@ public final class MicrosoftAuth {
         try {
             Files.deleteIfExists(authFile());
         } catch (Exception e) {
-            GalliumClient.LOGGER.warn("Could not delete auth.json", e);
+            Gallium.LOGGER.warn("Could not delete auth.json", e);
         }
     }
 

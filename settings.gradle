@@ -5,4 +5,19 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+
+// Pick the Minecraft version, then pick the build file for its "family":
+//   1.21.x -> build-yarn.gradle    (Yarn names, Java 21)
+//   26.x   -> build-mojmap.gradle  (Mojang names, no remapping, Java 25)
+def mc = providers.gradleProperty('mc').orElse('1.21.4').get()
+def versionFile = file("versions/${mc}.properties")
+if (!versionFile.exists()) {
+    throw new GradleException("Unsupported Minecraft version '${mc}'. See the versions/ folder.")
+}
+def props = new Properties()
+versionFile.withInputStream { props.load(it) }
+gradle.ext.mc = mc
+gradle.ext.mcProps = props
+
 rootProject.name = 'gallium'
+rootProject.buildFileName = mc.startsWith('26.') ? 'build-mojmap.gradle' : 'build-yarn.gradle'

@@ -1,0 +1,15 @@
+// Minecraft 1.21.x (obfuscated; we compile against Yarn names and Loom remaps for us).
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+apply from: 'common.gradle'
+
+def p = gradle.ext.mcProps
+sourceSets.main.java.srcDir 'src/yarn/java'
+
+dependencies {
+    minecraft "com.mojang:minecraft:${gradle.ext.mc}"
+    mappings "net.fabricmc:yarn:${p.getProperty('yarn')}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${p.getProperty('fabric_api')}"
+}
