@@ -75,6 +75,12 @@ The jar appears in `build/libs/`. Change `-Pmc=` to any version from the table. 
 scripts/build-all.sh
 ```
 
+### Automatic builds (GitHub Actions)
+
+`.github/workflows/build.yml` builds every version in the table, one job each, on every push to `main` and on pull requests.
+Each jar is saved as a build artifact. If you push a tag that starts with `v` (for example `v0.1.0`), it also creates a GitHub
+release with all the jars attached. I wrote this workflow but **have not seen it run yet**; the first run on GitHub is its test.
+
 ## Make the logo again
 
 ```bash
