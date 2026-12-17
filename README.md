@@ -1,0 +1,129 @@
+# GALLIUM
+
+<img src="logo/gallium.svg" width="128" align="right" alt="Gallium logo: a purple and a green monster talking, with a translator arrow between them, standing on a computer">
+
+Play Minecraft **Java** on Minecraft **Bedrock** servers and Bedrock Realms.
+
+A Fabric client mod for Minecraft 1.21.4 (Java 21). Made by yeeboein. MIT license.
+
+> **Honest status:** the mod **compiles** against Minecraft 1.21.4 and Fabric (`gradle build` works), but it has
+> **never been run in Minecraft**, and the web calls (Microsoft, Xbox, Realms, ViaProxy download) have never been
+> run against the real servers. See [What is untested](#what-is-untested) before you trust anything here.
+
+## How it works (the short version)
+
+Java and Bedrock speak different network languages. So we put a translator in the middle:
+
+```
+Java game  <->  Gallium translator on your PC  <->  Bedrock server / Realm
+```
+
+- The translator is **[ViaProxy](https://github.com/ViaVersion/ViaProxy)** with the **ViaBedrock** part inside it. I did not write a translator. ViaProxy does the hard work.
+- Gallium downloads the ViaProxy jar once into `.minecraft/gallium/`.
+- When you press Connect, Gallium starts ViaProxy on a free local port (like `127.0.0.1:53211`), waits for it to be ready, then tells Minecraft to join that address. Minecraft thinks it is joining a normal Java server.
+- When you close the game, Gallium stops ViaProxy.
+
+## How to use it
+
+1. Install Fabric Loader and Fabric API for 1.21.4. Put `gallium-0.1.0.jar` in your `mods` folder.
+2. Open **Multiplayer**. Press **Gallium: Bedrock** (top-left).
+3. Type the server address (port defaults to `19132`) and press **Connect**.
+   The first time, Gallium downloads ViaProxy (this takes a moment).
+
+### Realms
+
+1. In the Gallium screen press **Realms...**, then **Sign in**.
+2. Gallium copies a code to your clipboard and opens a Microsoft page. Paste the code there.
+3. Press a Realm to join it.
+4. Got an invite? Paste the `realms.gg` link (or just the code at the end) into the box and press **Accept invite**. Your Realm list refreshes.
+
+**Important:** to enter a Realm, the translator itself must also be signed in to Xbox.
+Gallium starts ViaProxy with `--auth-method account --minecraft-account-index 0`, which uses the
+first account in **ViaProxy's own account list**. So once, press **Add account in ViaProxy window**
+and add your Microsoft account in ViaProxy's *Accounts* tab. I could not confirm how ViaProxy handles
+Bedrock/Realms logins, so this may need tweaking.
+
+## Build it yourself
+
+```bash
+gradle build
+```
+
+The jar appears in `build/libs/`. You need Java 21 and Gradle 8.12 or newer (no Gradle wrapper is checked in; I built with Gradle 8.14).
+
+## Make the logo again
+
+```bash
+python3 logo/generate_logo.py
+```
+
+Needs only Python's standard library. It writes `src/main/resources/assets/gallium/icon.png` and `logo/gallium.svg`.
+The picture: a purple and a green monster talk to each other. Between their speech bubbles is a
+cyan double arrow (the translator). They stand on a computer that shows a console.
+
+## Security warnings
+
+- **Your Microsoft login is stored unencrypted.** Gallium saves only a *refresh token*, in
+  `.minecraft/gallium/auth.json`. Anyone who can read that file can act as you on Realms.
+  Never share it. **Sign out** on the Realms screen deletes it.
+- Gallium signs in using the public **Nintendo Switch app ID** (`00000000441cc96b`) that other Bedrock
+  tools also use. **Microsoft could change or block this at any time**, and then sign-in will stop working.
+- Gallium downloads and runs a jar from the ViaProxy GitHub releases. If GitHub provides a checksum, Gallium checks it.
+
+## What I checked, and what I did not
+
+**Checked** (by reading ViaProxy / ViaBedrock source code on GitHub):
+
+- ViaProxy's command-line flags are `--bind-address`, `--backend-address`, `--backend-version`,
+  `--auth-method none|account` and `--minecraft-account-index`. (`--target-address` and
+  `--target-version` also exist as hidden aliases, so the names in my first plan work too.)
+- ViaBedrock names its version `Bedrock <version>`. In the source I read, that is `Bedrock 1.26.70`.
+  ViaBedrock supports **one** Bedrock version at a time, so if a server runs a different version it will
+  probably refuse you. Check what your ViaProxy supports with `java -jar ViaProxy.jar cli --list-versions`
+  and type that into the version field if it differs.
+- ViaProxy's own README says Bedrock support is work in progress and many features are missing.
+- ViaProxy's account list is set up in its own GUI (`auth-method account` uses it).
+
+## What is untested
+
+- **Nothing was run.** It builds, and that is all I can claim. I never started Minecraft with it, so the
+  button, the screens, and joining through `ConnectScreen` are unverified at runtime. I also never started
+  ViaProxy, so the command line was checked against its source code only, not by running it.
+- The Microsoft -> Xbox -> XSTS sign-in chain and all Realms endpoints
+  (`GET /worlds`, `GET /worlds/{id}/join`, `POST /invites/v1/link/accept/{code}`) are written from memory.
+  I could not reach them. The invite endpoint especially needs checking.
+- I did not verify the exact file name of the ViaProxy release jar. Gallium takes the first `.jar`
+  asset that is not a sources/javadoc jar. If that is wrong, download ViaProxy yourself and save it as
+  `.minecraft/gallium/ViaProxy.jar`.
+
+## Known limits
+
+- **ViaBedrock is experimental.** Some blocks and mobs may look wrong.
+- **Skins, name tags and small animations** (arm swing, sneaking, riding) may not convert well between
+  Java and Bedrock. Optional extra mods that ViaBedrock's README suggests for skins:
+  [BedrockSkinUtility](https://github.com/Camotoy/BedrockSkinUtility) and
+  [ViaBedrockUtility](https://github.com/Oryxel/ViaBedrockUtility). I have not tried them with Gallium.
+- **Realms need the translator signed in to Xbox too** (see above). Whether that works smoothly is unconfirmed.
+- The Java client joins a **Bedrock server or Realm**. It **cannot** join another player's local Bedrock
+  single-player world.
+- **One account cannot be in the same Realm twice.** If you use two accounts, the second must be invited.
+- The Realms screen only shows as many Realms as fit on screen. There is no scrolling yet.
+- Bedrock servers that require Xbox sign-in need the **Use Xbox account in translator** switch ON
+  (and an account added in ViaProxy).
+
+## Out of scope
+
+Mirroring one account's screen onto another is not part of this mod. If you need that later, the closest
+option is Bedrock's `/camera` command, which needs cheats or operator rights.
+
+## Files
+
+| Path | What it does |
+|---|---|
+| `GalliumClient` | Adds the button; stops the translator on exit |
+| `bridge/ViaProxyInstaller` | Downloads ViaProxy once |
+| `bridge/BridgeManager` | Starts/stops ViaProxy, then joins `127.0.0.1:PORT` |
+| `auth/MicrosoftAuth` | Microsoft device-code sign-in and token chain |
+| `realms/BedrockRealms` | Realms list, join and invite |
+| `screen/BedrockConnectScreen` | The connect screen |
+| `screen/RealmsScreen` | The Realms screen |

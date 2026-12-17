@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "gallium",
+  "version": "${version}",
+  "name": "Gallium",
+  "description": "Join Minecraft Bedrock servers and Realms from Minecraft Java Edition. Starts ViaProxy (with ViaBedrock) as a local translator.",
+  "authors": ["yeeboein"],
+  "contact": {
+    "homepage": "https://github.com/yeeboein/gallium",
+    "sources": "https://github.com/yeeboein/gallium"
+  },
+  "license": "MIT",
+  "icon": "assets/gallium/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.gallium.GalliumClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
