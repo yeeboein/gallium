@@ -31,7 +31,7 @@ public class BedrockConnectScreen extends Screen {
         int cx = width / 2;
         addressField = new TextFieldWidget(textRenderer, cx - 100, 60, 200, 20, Text.literal("Address"));
         addressField.setMaxLength(255);
-        addressField.setPlaceholder(Text.literal("play.example.com:19132"));
+        addressField.setPlaceholder(Text.literal("play.example.com:19132  or  nethernet-lan://192.168.1.20"));
         addressField.setText(savedAddress);
         addDrawableChild(addressField);
 
@@ -69,9 +69,9 @@ public class BedrockConnectScreen extends Screen {
             status = "Please type a server address first.";
             return;
         }
-        final Object[] hp;
+        final String target;
         try {
-            hp = BridgeManager.splitAddress(addr);
+            target = BridgeManager.backendAddress(addr);
         } catch (IllegalArgumentException e) {
             status = e.getMessage();
             return;
@@ -81,7 +81,7 @@ public class BedrockConnectScreen extends Screen {
         final boolean account = useAccount;
         Thread t = new Thread(() -> {
             try {
-                BridgeManager.startAndConnect((String) hp[0], (Integer) hp[1], ver, account,
+                BridgeManager.startAndConnect(target, ver, account,
                         s -> status = s, a -> Join.join(this, a));
             } catch (Exception e) {
                 Gallium.LOGGER.error("Connect failed", e);

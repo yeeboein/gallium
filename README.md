@@ -29,22 +29,41 @@ Java game  <->  Gallium translator on your PC  <->  Bedrock server / Realm
 ## How to use it
 
 1. Install Fabric Loader and Fabric API for your Minecraft version. Put the matching `gallium-0.1.0+mc<version>.jar` in your `mods` folder.
-2. Open **Multiplayer**. Press **Gallium: Bedrock** (top-left).
-3. Type the server address (port defaults to `19132`) and press **Connect**.
-   The first time, Gallium downloads ViaProxy (this takes a moment).
+2. Open **Multiplayer**. Press **Gallium Bedrock** (top-left). A menu opens with:
+   - **Bedrock server**: type the address (port defaults to `19132`) and press **Connect**.
+   - **Bedrock Realm**: see below.
+   - **Friends' games**: greyed out. See [Worlds](#what-about-worlds-lan-and-friends-games).
+3. The first time, Gallium downloads ViaProxy (this takes a moment).
 
 ### Realms
 
-1. In the Gallium screen press **Realms...**, then **Sign in**.
+1. Choose **Bedrock Realm**, then **Sign in**.
 2. Gallium copies a code to your clipboard and opens a Microsoft page. Paste the code there.
 3. Press a Realm to join it.
 4. Got an invite? Paste the `realms.gg` link (or just the code at the end) into the box and press **Accept invite**. Your Realm list refreshes.
 
-**Important:** to enter a Realm, the translator itself must also be signed in to Xbox.
-Gallium starts ViaProxy with `--auth-method account --minecraft-account-index 0`, which uses the
-first account in **ViaProxy's own account list**. So once, press **Add account in ViaProxy window**
-and add your Microsoft account in ViaProxy's *Accounts* tab. I could not confirm how ViaProxy handles
-Bedrock/Realms logins, so this may need tweaking.
+**Important:** to enter a Realm, the translator itself must also be signed in.
+Gallium starts ViaProxy with `--auth-method account --minecraft-account-index 0`, which uses the first account in
+**ViaProxy's own account list**. So once, press **Add Bedrock account in ViaProxy**. ViaProxy's window opens. In its
+*Accounts* tab add a **Bedrock Account** (not "Microsoft Account": that one is for Java Realms), then close the window.
+ViaProxy has its own Realms support for Bedrock accounts, which is why this is the route I follow.
+
+Some Realms are not reached by a plain address but over **NetherNet** (Xbox-routed). Gallium reads the Realm's
+`networkProtocol` and gives ViaProxy the matching `nethernet-xbox://` address, the same way ViaProxy's own Realms tab does.
+
+## What about worlds, LAN and friends' games?
+
+Short answer: **Realms and dedicated servers are the realistic targets. A friend's own world is not something Gallium can do yet.**
+
+What I found by reading ViaProxy's source:
+
+- **Realms:** ViaProxy has Bedrock Realms support built in (Bedrock accounts, plain and NetherNet Realms).
+- **LAN worlds:** ViaProxy accepts the address form `nethernet-lan://<host-ip>` (default port `7551`). In Gallium's server screen
+  you can type that, for example `nethernet-lan://192.168.1.20`, to try a Bedrock world open on your local network.
+  **Untested.** It may need that world to be visible and reachable from your PC.
+- **Friends' games over Xbox Live:** ViaProxy accepts `nethernet-xbox://<id>` addresses, but I found **no friends list or session
+  lookup** in ViaProxy. To list a friend's world, Gallium would have to look up Xbox Live sessions itself. I could not confirm
+  how, so the **Friends' games** button is greyed out and does nothing.
 
 ## Supported Minecraft versions
 
@@ -112,7 +131,12 @@ cyan double arrow (the translator). They stand on a computer that shows a consol
   probably refuse you. Check what your ViaProxy supports with `java -jar ViaProxy.jar cli --list-versions`
   and type that into the version field if it differs.
 - ViaProxy's own README says Bedrock support is work in progress and many features are missing.
-- ViaProxy's account list is set up in its own GUI (`auth-method account` uses it).
+- ViaProxy's account list is set up in its own GUI (`auth-method account` uses it). It has a separate **Bedrock Account** type.
+- ViaProxy has its own Bedrock Realms code. The Realms API calls match the MinecraftAuth library ViaProxy uses:
+  host `pocket.realms.minecraft.net`, `GET /worlds`, `GET /worlds/{id}/join`, `POST /invites/v1/link/accept/{code}`,
+  with `Authorization` and `Client-Version` headers. So the invite endpoint you asked me to check is the right one.
+- The join answer contains `address` and `networkProtocol` (`DEFAULT`, `NETHERNET` or `NETHERNET_JSONRPC`).
+- ViaProxy understands `nethernet-lan://`, `nethernet-xbox://` and `nethernet-xbox-json-rpc://` addresses.
 
 ## What is untested
 
@@ -120,9 +144,10 @@ cyan double arrow (the translator). They stand on a computer that shows a consol
   prove it loads there: a jar is tied to that exact Minecraft version, and I never started any of them. I never started Minecraft with it, so the
   button, the screens, and joining through `ConnectScreen` are unverified at runtime. I also never started
   ViaProxy, so the command line was checked against its source code only, not by running it.
-- The Microsoft -> Xbox -> XSTS sign-in chain and all Realms endpoints
-  (`GET /worlds`, `GET /worlds/{id}/join`, `POST /invites/v1/link/accept/{code}`) are written from memory.
-  I could not reach them. The invite endpoint especially needs checking.
+- The Realms endpoints now match ViaProxy's library, but I have **never called them**. The Microsoft -> Xbox -> XSTS sign-in
+  chain is still from memory. Neither has been run against the real servers.
+- The NetherNet handling, `nethernet-lan://` worlds, and whether a Bedrock Account added in ViaProxy is picked up by
+  `--minecraft-account-index 0` are all untested.
 - I did not verify the exact file name of the ViaProxy release jar. Gallium takes the first `.jar`
   asset that is not a sources/javadoc jar. If that is wrong, download ViaProxy yourself and save it as
   `.minecraft/gallium/ViaProxy.jar`.
@@ -134,9 +159,9 @@ cyan double arrow (the translator). They stand on a computer that shows a consol
   Java and Bedrock. Optional extra mods that ViaBedrock's README suggests for skins:
   [BedrockSkinUtility](https://github.com/Camotoy/BedrockSkinUtility) and
   [ViaBedrockUtility](https://github.com/Oryxel/ViaBedrockUtility). I have not tried them with Gallium.
-- **Realms need the translator signed in to Xbox too** (see above). Whether that works smoothly is unconfirmed.
-- The Java client joins a **Bedrock server or Realm**. It **cannot** join another player's local Bedrock
-  single-player world.
+- **Realms need a Bedrock Account added in ViaProxy too** (see above). Whether that works smoothly is unconfirmed.
+- **Friends' games are not supported** (the menu entry is greyed out). A world on your own network might work through
+  `nethernet-lan://`, but that is untested.
 - **One account cannot be in the same Realm twice.** If you use two accounts, the second must be invited.
 - The Realms screen only shows as many Realms as fit on screen. There is no scrolling yet.
 - Bedrock servers that require Xbox sign-in need the **Use Xbox account in translator** switch ON
@@ -157,6 +182,7 @@ option is Bedrock's `/camera` command, which needs cheats or operator rights.
 | `bridge/BridgeManager` | Starts/stops ViaProxy, then joins `127.0.0.1:PORT` |
 | `auth/MicrosoftAuth` | Microsoft device-code sign-in and token chain |
 | `realms/BedrockRealms` | Realms list, join and invite |
-| `screen/BedrockConnectScreen` | The connect screen (written once per family) |
+| `screen/BedrockMenuScreen` | The first menu: server, Realm, friends' games (written once per family) |
+| `screen/BedrockConnectScreen` | The server screen (written once per family) |
 | `screen/RealmsScreen` | The Realms screen (written once per family) |
 | `screen/Join` | Tells Minecraft to join `127.0.0.1:PORT` (written once per family) |

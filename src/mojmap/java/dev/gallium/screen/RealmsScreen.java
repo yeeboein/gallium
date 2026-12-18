@@ -76,7 +76,7 @@ public class RealmsScreen extends Screen {
             }
         }
 
-        addRenderableWidget(Button.builder(Component.literal("Add account in ViaProxy window"), b -> openViaProxy())
+        addRenderableWidget(Button.builder(Component.literal("Add Bedrock account in ViaProxy"), b -> openViaProxy())
                 .bounds(cx - 100, height - 52, 200, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Back"), b -> onClose())
                 .bounds(cx - 100, height - 28, 200, 20).build());
@@ -146,16 +146,16 @@ public class RealmsScreen extends Screen {
     private void joinRealm(BedrockRealms.Realm r) {
         work("join", () -> {
             setStatus("Asking Realms where " + r.name() + " lives...");
-            Object[] hp = BedrockRealms.join(r.id());
+            String target = BedrockRealms.join(r.id());
             // A Realm needs the translator to be signed in to Xbox too.
-            BridgeManager.startAndConnect((String) hp[0], (Integer) hp[1],
+            BridgeManager.startAndConnect(target,
                     BridgeManager.DEFAULT_BEDROCK_VERSION, true, this::setStatus, a -> Join.join(this, a));
         });
     }
 
     private void openViaProxy() {
         work("viaproxy-gui", () -> {
-            setStatus("Opening ViaProxy. Add your Microsoft account in its Accounts tab, then close it.");
+            setStatus("Opening ViaProxy. Add a Bedrock Account in its Accounts tab, then close it.");
             BridgeManager.openViaProxyGui(this::setStatus);
         });
     }

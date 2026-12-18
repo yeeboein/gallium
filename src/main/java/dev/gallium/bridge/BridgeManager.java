@@ -34,19 +34,42 @@ public final class BridgeManager {
         return t.regionMatches(true, 0, "Bedrock", 0, 7) ? t : "Bedrock " + t;
     }
 
-    /** "host" or "host:port" -> {host, port}. Port defaults to 19132. */
-    public static Object[] splitAddress(String text) {
-        String t = text.trim();
+    /** Address kinds ViaProxy understands besides a normal "host:port" (read from ViaProxy's source). */
+    private static final String[] SPECIAL_SCHEMES = {
+            "nethernet-lan://",            // a Bedrock world on your local network: nethernet-lan://192.168.1.20
+            "nethernet-xbox://",           // Xbox-routed NetherNet (some Realms)
+            "nethernet-xbox-json-rpc://"   // Xbox-routed NetherNet, JSON-RPC flavour (some Realms)
+    };
+
+    /**
+     * Turns what the player typed into the address ViaProxy wants.
+     *   "play.example.com"        -> "play.example.com:19132"
+     *   "play.example.com:1234"   -> unchanged
+     *   "nethernet-lan://1.2.3.4" -> unchanged (ViaProxy handles it)
+     */
+    public static String backendAddress(String text) {
+        String t = text == null ? "" : text.trim();
+        if (t.isEmpty()) throw new IllegalArgumentException("Please type a server address first.");
+        if (t.contains("://")) {
+            for (String scheme : SPECIAL_SCHEMES) {
+                if (t.regionMatches(true, 0, scheme, 0, scheme.length()) && t.length() > scheme.length()) return t;
+            }
+            throw new IllegalArgumentException("Unknown address type. Use host:port or nethernet-lan://host.");
+        }
+        if (t.startsWith("[")) { // [ipv6] or [ipv6]:port
+            return t.contains("]:") ? t : t + ":" + BEDROCK_DEFAULT_PORT;
+        }
         int colon = t.lastIndexOf(':');
-        // Only one colon means host:port. More than one is an IPv6 address; keep it whole.
-        if (colon > 0 && t.indexOf(':') == colon) {
+        if (colon > 0 && t.indexOf(':') == colon) { // exactly one colon = host:port
             try {
-                return new Object[]{t.substring(0, colon), Integer.parseInt(t.substring(colon + 1).trim())};
-            } catch (NumberFormatException ignored) {
+                Integer.parseInt(t.substring(colon + 1).trim());
+                return t;
+            } catch (NumberFormatException e) {
                 throw new IllegalArgumentException("The port is not a number.");
             }
         }
-        return new Object[]{t, BEDROCK_DEFAULT_PORT};
+        // No port. More than one colon means an IPv6 address, which needs [brackets] around it.
+        return (t.indexOf(':') >= 0 ? "[" + t + "]" : t) + ":" + BEDROCK_DEFAULT_PORT;
     }
 
     /**
@@ -55,13 +78,13 @@ public final class BridgeManager {
      * (each Minecraft version family joins a server a little differently), so it lives in the
      * screens, not here. Calls status.accept(...) with short messages for the screen.
      */
-    public static void startAndConnect(String host, int port, String version, boolean useAccount,
+    public static void startAndConnect(String backendAddress, String version, boolean useAccount,
                                        Consumer<String> status, Consumer<String> joiner) throws Exception {
         stop(); // only one translator at a time
 
         Path jar = ViaProxyInstaller.ensureInstalled(status);
         int localPort = freePort();
-        List<String> cmd = buildCommand(jar, localPort, host, port, version, useAccount);
+        List<String> cmd = buildCommand(jar, localPort, backendAddress, version, useAccount);
 
         status.accept("Starting the translator...");
         Path dir = viaProxyDir();
@@ -107,7 +130,7 @@ public final class BridgeManager {
     }
 
     /** The exact command line. Flag names were read from ViaProxy's source (see README). */
-    static List<String> buildCommand(Path jar, int localPort, String host, int port,
+    static List<String> buildCommand(Path jar, int localPort, String backendAddress,
                                      String version, boolean useAccount) {
         List<String> cmd = new ArrayList<>();
         cmd.add(javaExe());
@@ -117,7 +140,7 @@ public final class BridgeManager {
         cmd.add("--bind-address");
         cmd.add("127.0.0.1:" + localPort);
         cmd.add("--backend-address");   // "--target-address" is a hidden alias of this
-        cmd.add(host.contains(":") ? "[" + host + "]:" + port : host + ":" + port);
+        cmd.add(backendAddress);
         cmd.add("--backend-version");   // "--target-version" is a hidden alias of this
         cmd.add(versionName(version));
         cmd.add("--auth-method");

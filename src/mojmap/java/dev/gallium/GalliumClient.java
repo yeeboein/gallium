@@ -1,7 +1,7 @@
 package dev.gallium;
 
 import dev.gallium.bridge.BridgeManager;
-import dev.gallium.screen.BedrockConnectScreen;
+import dev.gallium.screen.BedrockMenuScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -18,8 +18,8 @@ public class GalliumClient implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof JoinMultiplayerScreen) {
                 Screens.getWidgets(screen).add(
-                        Button.builder(Component.literal("Gallium: Bedrock"),
-                                        b -> client.setScreenAndShow(new BedrockConnectScreen(screen)))
+                        Button.builder(Component.literal("Gallium Bedrock"),
+                                        b -> client.setScreenAndShow(new BedrockMenuScreen(screen)))
                                 .bounds(5, 5, 110, 20)
                                 .build());
             }

@@ -17,8 +17,8 @@ import java.util.regex.Pattern;
 
 /**
  * Talks to the Bedrock Realms web API.
- * These endpoints are written from memory of how other Bedrock tools do it.
- * I could not reach the live API from my build machine, so NONE of this is tested.
+ * The three endpoints and the headers match the MinecraftAuth library that ViaProxy itself uses
+ * (checked by reading its source). I have NOT called the live API, so none of this is tested for real.
  */
 public final class BedrockRealms {
     private static final String BASE = "https://pocket.realms.minecraft.net";
@@ -47,10 +47,12 @@ public final class BedrockRealms {
     }
 
     /**
-     * GET /worlds/{id}/join. Returns {host, port}.
+     * GET /worlds/{id}/join. Returns the address in the form ViaProxy wants.
+     * The answer has an "address" and a "networkProtocol" (DEFAULT, NETHERNET or NETHERNET_JSONRPC).
+     * Plain Realms are host:port. NetherNet Realms need a special prefix (same as ViaProxy's own Realms tab).
      * A sleeping Realm answers 503 while it wakes up, so we retry a few times.
      */
-    public static Object[] join(long id) throws Exception {
+    public static String join(long id) throws Exception {
         for (int attempt = 0; attempt < 6; attempt++) {
             HttpResponse<String> r = requestRaw("GET", "/worlds/" + id + "/join");
             if (r.statusCode() == 503) { // "not ready yet, try again"
@@ -59,7 +61,14 @@ public final class BedrockRealms {
             }
             check(r);
             JsonObject o = JsonParser.parseString(r.body()).getAsJsonObject();
-            return BridgeManager.splitAddress(o.get("address").getAsString());
+            String address = o.get("address").getAsString();
+            String protocol = str(o, "networkProtocol", "DEFAULT");
+            return switch (protocol) {
+                case "DEFAULT" -> BridgeManager.backendAddress(address);
+                case "NETHERNET" -> "nethernet-xbox://" + address;
+                case "NETHERNET_JSONRPC" -> "nethernet-xbox-json-rpc://" + address;
+                default -> throw new IllegalStateException("This Realm uses an unknown network type: " + protocol);
+            };
         }
         throw new IllegalStateException("The Realm is still starting. Try again in a minute.");
     }
